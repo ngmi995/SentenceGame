@@ -1,0 +1,244 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Grammar Puzzle Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+  margin: 0;
+  font-family: "Segoe UI", sans-serif;
+  background: linear-gradient(135deg, #fbc2eb, #a6c1ee);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.game {
+  background: #fff;
+  width: 400px;
+  padding: 20px;
+  border-radius: 22px;
+  box-shadow: 0 20px 35px rgba(0,0,0,.2);
+  text-align: center;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+}
+
+.image {
+  font-size: 44px;
+  margin: 10px 0;
+}
+
+.target {
+  min-height: 80px;
+  border: 2px dashed #ccc;
+  border-radius: 16px;
+  padding: 10px;
+  margin-bottom: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.word {
+  background: #eef2ff;
+  margin: 5px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.pool {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+button {
+  margin: 8px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 22px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.check { background: #4CAF50; color: white; }
+.reset { background: #ff7675; color: white; }
+
+.message {
+  min-height: 26px;
+  font-weight: bold;
+}
+
+.success { color: #4CAF50; }
+.error { color: #e74c3c; }
+</style>
+</head>
+
+<body>
+
+<div class="game">
+  <div class="top">
+    <div id="level"></div>
+    <div>⭐ Score: <span id="score">0</span></div>
+  </div>
+
+  <div class="image" id="image"></div>
+
+  <div class="target" id="target"></div>
+  <div class="pool" id="pool"></div>
+
+  <button class="check" onclick="checkAnswer()">✔ Check</button>
+  <button class="reset" onclick="resetAttempt()">↺ Reset</button>
+
+  <div class="message" id="message"></div>
+</div>
+
+<script>
+/* -------- QUESTION GROUPS -------- */
+
+const group1 = [
+  { s:"I will call you tomorrow", i:"📞" },
+  { s:"They were watching a movie", i:"🎬" },
+  { s:"She bought a beautiful dress", i:"👗" },
+  { s:"Will you join us later ?", i:"🤝" },
+  { s:"Where did you learn English ?", i:"🌍" },
+  { s:"He will start a new job", i:"💼" },
+  { s:"I was reading when you called", i:"📖" },
+  { s:"It is a very interesting book", i:"📘" },
+  { s:"Did she finish her homework ?", i:"✏️" },
+  { s:"Why were they laughing ?", i:"😂" }
+];
+
+const group2 = [
+  { s:"I will have finished the report by Friday", i:"📊" },
+  { s:"She was studying while her friends were sleeping", i:"🌙" },
+  { s:"This was the most challenging task I have ever done", i:"🏔️" },
+  { s:"Will you be working late tonight ?", i:"⏰" },
+  { s:"What were you doing when the phone rang ?", i:"📱" },
+  { s:"He will probably arrive later than expected", i:"🚗" },
+  { s:"The movie was much more exciting than I expected", i:"🎥" },
+  { s:"Were they discussing the problem seriously ?", i:"🗣️" },
+  { s:"How long did you stay there ?", i:"🧳" },
+  { s:"I was feeling nervous because everyone was watching me", i:"😬" }
+];
+
+/* -------- SHUFFLE EACH GROUP -------- */
+
+function shuffle(arr) {
+  return arr.sort(() => Math.random() - 0.5);
+}
+
+const levels = [
+  ...shuffle(group1),
+  ...shuffle(group2)
+];
+
+/* -------- GAME LOGIC -------- */
+
+let currentLevel = 0;
+let answer = [];
+let selected = [];
+let tries = 0;
+let totalScore = 0;
+
+const levelEl = document.getElementById("level");
+const scoreEl = document.getElementById("score");
+const imageEl = document.getElementById("image");
+const targetEl = document.getElementById("target");
+const poolEl = document.getElementById("pool");
+const messageEl = document.getElementById("message");
+
+loadLevel();
+
+function loadLevel() {
+  const lvl = levels[currentLevel];
+  levelEl.textContent = `Level ${currentLevel + 1} / 20`;
+  imageEl.textContent = lvl.i;
+  messageEl.textContent = "";
+  messageEl.className = "message";
+  tries = 0;
+  buildPool(lvl.s);
+}
+
+function buildPool(sentence) {
+  answer = sentence.split(" ");
+  selected = [];
+  targetEl.innerHTML = "";
+  poolEl.innerHTML = "";
+
+  shuffle([...answer]).forEach(word => {
+    const el = document.createElement("div");
+    el.className = "word";
+    el.textContent = word;
+    el.onclick = () => selectWord(el, word);
+    poolEl.appendChild(el);
+  });
+}
+
+function selectWord(el, word) {
+  el.remove();
+  selected.push(word);
+
+  const w = document.createElement("div");
+  w.className = "word";
+  w.textContent = word;
+  targetEl.appendChild(w);
+}
+
+function scoreForTry(t) {
+  const map = [10, 9, 7, 6, 5, 4, 3, 2, 1];
+  return map[t] ?? 0;
+}
+
+function checkAnswer() {
+  if (selected.length !== answer.length) {
+    messageEl.textContent = "⚠️ Complete the sentence first!";
+    messageEl.className = "message error";
+    return;
+  }
+
+  if (selected.join(" ") === answer.join(" ")) {
+    const gained = scoreForTry(tries);
+    totalScore += gained;
+    scoreEl.textContent = totalScore;
+
+    messageEl.textContent =
+      gained > 0 ? `🎉 Good job! +${gained} points` : "✅ Correct! Moving on";
+
+    messageEl.className = "message success";
+    setTimeout(nextLevel, 1200);
+  } else {
+    tries++;
+    messageEl.textContent = "❌ Try again!";
+    messageEl.className = "message error";
+    setTimeout(() => buildPool(levels[currentLevel].s), 600);
+  }
+}
+
+function resetAttempt() {
+  buildPool(levels[currentLevel].s);
+}
+
+function nextLevel() {
+  if (currentLevel < levels.length - 1) {
+    currentLevel++;
+    loadLevel();
+  } else {
+    levelEl.textContent = "🏆 Game Completed!";
+    poolEl.innerHTML = "";
+    targetEl.innerHTML = `Final score: ⭐ ${totalScore}<br>Excellent work!`;
+  }
+}
+</script>
+
+</body>
+</html>
